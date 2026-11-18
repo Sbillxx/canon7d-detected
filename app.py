@@ -22,6 +22,24 @@ app = Flask(__name__)
 app.config["TEMPLATES_AUTO_RELOAD"] = True
 app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 0
 
+
+@app.before_request
+def handle_cors_preflight():
+    """Izinkan preflight OPTIONS dari domain HTTPS (Vercel / Rocky Linux) ke localhost:5000."""
+    if request.method == "OPTIONS":
+        return Response("", status=204)
+
+
+@app.after_request
+def add_cors_headers(response):
+    """Header CORS + Chrome Private Network Access tanpa mengubah fungsi aplikasi Python."""
+    origin = request.headers.get("Origin")
+    response.headers["Access-Control-Allow-Origin"] = origin or "*"
+    response.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
+    response.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization"
+    response.headers["Access-Control-Allow-Private-Network"] = "true"
+    return response
+
 # Direktori Proyek
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 CAPTURES_DIR = os.path.join(BASE_DIR, "captures")
