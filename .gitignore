@@ -1,0 +1,46 @@
+# Hasil foto, photo strip, dan QR code (jangan di-commit ke Git!)
+captures/
+*.jpg
+*.jpeg
+*.JPG
+*.JPEG
+*.png
+*.arw
+*.ARW
+*.cr2
+*.CR2
+
+# Kecualikan placeholder statis yang dibutuhkan UI
+!static/img/placeholder.jpg
+
+# Arsip & file pengujian berukuran besar
+*.zip
+*.tar.gz
+*.rar
+test
+
+# Python cache & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# Environment variables & rahasia API
+.env
+.env.local
+.env.*.local
+
+# Database lokal & log
+*.db
+*.sqlite
+*.sqlite3
+*.log
+
+# IDE & OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

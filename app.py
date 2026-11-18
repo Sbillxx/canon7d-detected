@@ -109,7 +109,13 @@ def close_dcc_liveview():
 @app.route("/api/status")
 def api_status():
     """Cek status koneksi ke digiCamControl dan kamera."""
-    status = {"dcc_running": False, "camera_connected": False, "liveview_active": False}
+    status = {
+        "camera_engine": "digicamcontrol",
+        "camera_name": "Canon EOS 7D",
+        "dcc_running": False,
+        "camera_connected": False,
+        "liveview_active": False,
+    }
     try:
         r = http_session.get(f"{DCC_BASE_URL}/?CMD=Get_Version", timeout=1.5)
         if r.status_code == 200:
@@ -150,6 +156,10 @@ def api_start_session():
 
     session_state["session_id"] = sid
     session_state["session_folder"] = session_folder
+    session_state["layout"] = data.get("layout", session_state.get("layout", "strip_3"))
+    session_state["frame_color"] = data.get("frame_color", session_state.get("frame_color", "white"))
+    session_state["filter"] = data.get("filter", session_state.get("filter", "original"))
+    session_state["title"] = (data.get("title") or "PHOTOBOX STUDIO").strip() or "PHOTOBOX STUDIO"
     target_photos = 4 if "4" in session_state["layout"] else 3
     session_state["slots"] = [None] * target_photos
     session_state["photos"] = []

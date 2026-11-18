@@ -1,275 +1,450 @@
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>PHOTOBOX STUDIO</title>
-  <link rel="stylesheet" href="/static/css/style.css?v=3">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;700;800&family=Playfair+Display:ital,wght@0,700;1,600&display=swap" rel="stylesheet">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=IBM+Plex+Mono:wght@500;700&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/style.css?v=5">
 </head>
+
 <body>
 
   <!-- Efek Kilat / Flash Kamera -->
   <div id="flash-overlay" class="flash-overlay"></div>
 
-  <!-- Status Bar Atas -->
-  <header class="top-bar">
-    <div class="brand">
-      <span class="brand-icon">📸</span>
-      <span class="brand-name">PHOTOBOX STUDIO</span>
-    </div>
-    
-    <!-- Floating Global Session Timer (3 Menit) -->
-    <div id="session-timer-pill" class="session-timer-pill" style="display: none;">
-      <span class="timer-icon">⏱️</span>
-      <span class="timer-label">Sisa Waktu:</span>
-      <span id="session-timer-text">03:00</span>
-    </div>
+  <!-- Kiosk Root Wrapper -->
+  <div class="kiosk-shell">
 
-    <div class="system-status">
-      <span id="cam-indicator" class="status-dot red"></span>
-      <span id="cam-text">Menghubungkan Kamera...</span>
-    </div>
-  </header>
-
-  <!-- ================= SCREEN 1: STANDBY / WELCOME ================= -->
-  <section id="screen-welcome" class="screen active">
-    <div class="welcome-container">
-      <div class="vintage-badge">EST. 2026 • PHOTO STUDIO</div>
-      <h1 class="welcome-title">Capture Your Moment</h1>
-      <p class="welcome-subtitle">Abadikan senyum dan gaya terbaikmu bersama teman-teman!</p>
-      
-      <button id="btn-start" class="btn-primary pulse-btn">
-        <span class="btn-text">TAP UNTUK MEMULAI</span>
-        <span class="btn-arrow">➔</span>
-      </button>
-
-      <div class="features-pill">
-        <span>✨ 3 Pose Seru</span>
-        <span>🎞️ Auto Photo Strip</span>
-        <span>📱 Download via QR Code</span>
+    <!-- ================= TOP BAR ================= -->
+    <header class="top-bar">
+      <div class="lg">
+        <i></i>
+        <span>PHOTOBOX STUDIO</span>
       </div>
-    </div>
-  </section>
 
-  <!-- ================= SCREEN 2: PILIH GAYA / SETUP ================= -->
-  <section id="screen-setup" class="screen">
-    <div class="setup-container">
-      <h2 class="section-title">Pilih Gaya Photobox</h2>
-      
-      <!-- Pilihan Layout -->
-      <div class="option-group">
-        <label class="group-label">Layout Strip:</label>
-        <div class="pill-selector" id="layout-selector">
-          <button class="pill-opt active" data-val="strip_3">
-            <span class="pill-icon">3️⃣</span> 3 Pose Strip
+      <!-- Step Label Tengah (Tampil saat sesi aktif) -->
+      <div id="header-step-label" class="m header-step" style="display: none;">
+        02 / 04 — Pilih gaya
+      </div>
+
+      <!-- Kanan: Status Kamera (di Main) -->
+      <div id="header-cam-status" class="m header-status">
+        <span id="cam-indicator" class="cam-dot connecting">●</span>
+        <span id="cam-text">Menghubungkan — Canon EOS 7D</span>
+      </div>
+
+      <!-- Kanan: Global Timer 3 Menit (di Setup, Shoot, Review, Proses, Result) -->
+      <div id="session-timer-pill" class="m header-timer" style="display: none;">
+        <span>Sisa waktu</span>
+        <span id="session-timer-text" class="timer-val">03:00</span>
+      </div>
+    </header>
+
+    <!-- ================= SCREEN 1: MAIN / WELCOME ================= -->
+    <section id="screen-welcome" class="screen active">
+      <div class="main-body">
+        <div class="main-left">
+          <div class="m g main-eyebrow">Sesi baru · Layar sentuh · 180 detik</div>
+          <h1 class="main-h1">
+            Sumpah.<br>
+            <span class="hl-wide">ini.</span><br>
+            Foto
+          </h1>
+          <p class="g main-sub">Tiga pose, satu strip. Cetak langsung atau unduh lewat QR.</p>
+          <button id="btn-start" class="b" type="button">
+            <span>MULAI SESI</span>
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+              aria-hidden="true">
+              <path d="M4 12h16m-6-6 6 6-6 6"></path>
+            </svg>
           </button>
-          <button class="pill-opt" data-val="strip_4">
-            <span class="pill-icon">4️⃣</span> 4 Pose Strip
-          </button>
-          <button class="pill-opt" data-val="grid_4">
-            <span class="pill-icon">🔲</span> 2x2 Grid Postcard
-          </button>
+        </div>
+
+        <div class="main-right">
+          <div class="welcome-strip-wrap">
+            <div class="tape tape-welcome"></div>
+            <div class="st">
+              <b style="height:142px;background:linear-gradient(135deg,#FF5A36,#F2D544)"></b>
+              <b style="height:142px;background:linear-gradient(135deg,#2B3DE0,#9DA8FF)"></b>
+              <b style="height:142px;background:linear-gradient(135deg,#16140F,#6B6558)"></b>
+              <div class="m strip-foot">
+                <span>Photobox Studio</span>
+                <span class="g live-date">18.11.2026</span>
+              </div>
+            </div>
+            <div class="m blue-sticker">3 foto<br>1 strip</div>
+          </div>
         </div>
       </div>
 
-      <!-- Pilihan Warna Frame -->
-      <div class="option-group">
-        <label class="group-label">Warna Frame Kertas:</label>
-        <div class="color-palette" id="color-selector">
-          <button class="color-swatch active" data-val="white" style="background:#ffffff;" title="Putih Klasik"></button>
-          <button class="color-swatch" data-val="black" style="background:#181818;" title="Hitam Elegan"></button>
-          <button class="color-swatch" data-val="pink" style="background:#F7D6D0;" title="Pink Pastel"></button>
-          <button class="color-swatch" data-val="beige" style="background:#F4EBD9;" title="Vintage Beige"></button>
-          <button class="color-swatch" data-val="sage" style="background:#D8E2DC;" title="Sage Green"></button>
-        </div>
+      <div class="m main-ticker">
+        <span>Strip 3 foto</span>
+        <span>Grid 4</span>
+        <span>5 warna bingkai</span>
+        <span>4 filter</span>
+        <span>QR download</span>
+        <span>Cetak</span>
       </div>
+    </section>
 
-      <!-- Pilihan Sumber Kamera (HDMI 60FPS vs USB) -->
-      <div class="option-group">
-        <label class="group-label">Sumber Live Preview:</label>
-        <div class="select-wrapper">
-          <select id="video-source-select" class="custom-select">
-            <option value="auto">✨ Otomatis (HDMI Capture Card 60 FPS)</option>
-            <option value="dcc_usb">🔌 USB digiCamControl</option>
-          </select>
-        </div>
-      </div>
+    <!-- ================= SCREEN 2: SETUP / PILIH GAYA ================= -->
+    <section id="screen-setup" class="screen">
+      <div class="setup-body">
+        <!-- Kiri: Kontrol Pilihan -->
+        <div class="setup-left">
+          <!-- A - Layout -->
+          <div class="setup-section">
+            <div class="m g setup-label">A — Layout</div>
+            <div class="layout-cards" id="layout-selector">
+              <button class="layout-card active" data-val="strip_3" type="button">
+                <span class="wire-strip3"><i></i><i></i><i></i></span>
+                <span>STRIP 3</span>
+              </button>
+              <button class="layout-card" data-val="strip_4" type="button">
+                <span class="wire-strip4"><i></i><i></i><i></i><i></i></span>
+                <span>STRIP 4</span>
+              </button>
+              <button class="layout-card" data-val="grid_4" type="button">
+                <span class="wire-grid4"><i></i><i></i><i></i><i></i></span>
+                <span>GRID 4</span>
+              </button>
+            </div>
+          </div>
 
-      <div class="setup-actions">
-        <button id="btn-back-welcome" class="btn-secondary">Kembali</button>
-        <button id="btn-ready-shoot" class="btn-primary">Lanjut ke Kamera ➔</button>
-      </div>
-    </div>
-  </section>
+          <!-- B - Warna Bingkai -->
+          <div class="setup-section">
+            <div class="m g setup-label">B — Warna bingkai</div>
+            <div class="swatch-row" id="color-selector">
+              <div class="swatch-item">
+                <button class="color-swatch active" data-val="white" aria-label="Putih" style="background:#ffffff;"
+                  type="button"></button>
+                <span class="m g swatch-name">Putih</span>
+              </div>
+              <div class="swatch-item">
+                <button class="color-swatch" data-val="black" aria-label="Hitam" style="background:#181818;"
+                  type="button"></button>
+                <span class="m g swatch-name">Hitam</span>
+              </div>
+              <div class="swatch-item">
+                <button class="color-swatch" data-val="pink" aria-label="Rose" style="background:#F7D6D0;"
+                  type="button"></button>
+                <span class="m g swatch-name">Rose</span>
+              </div>
+              <div class="swatch-item">
+                <button class="color-swatch" data-val="beige" aria-label="Krem" style="background:#F4EBD9;"
+                  type="button"></button>
+                <span class="m g swatch-name">Krem</span>
+              </div>
+              <div class="swatch-item">
+                <button class="color-swatch" data-val="sage" aria-label="Sage" style="background:#D8E2DC;"
+                  type="button"></button>
+                <span class="m g swatch-name">Sage</span>
+              </div>
+            </div>
+          </div>
 
-  <!-- ================= SCREEN 3: LIVE VIEW & MANUAL SHOOT ================= -->
-  <section id="screen-shoot" class="screen">
-    <div class="shoot-container">
-      
-      <!-- Live View Mirror Box -->
-      <div class="liveview-wrapper">
-        <!-- Video Feed dari HDMI Capture Card (60 FPS Mulus!) -->
-        <video id="hdmi-video" autoplay playsinline muted></video>
+          <!-- C - Filter -->
+          <div class="setup-section">
+            <div class="m g setup-label">C — Filter</div>
+            <div class="chip-row" id="setup-filter-selector">
+              <button class="c on" data-filter="original" type="button">ORIGINAL</button>
+              <button class="c" data-filter="bw" type="button">B&amp;W</button>
+              <button class="c" data-filter="vintage" type="button">VINTAGE</button>
+              <button class="c" data-filter="cool" type="button">COOL</button>
+            </div>
+          </div>
 
-        <!-- Fallback Gambar USB dari digiCamControl jika HDMI tidak aktif -->
-        <img id="liveview-img" src="/static/img/placeholder.jpg" alt="Live View Kamera" style="display: none;">
-        
-        <!-- Snapshot Preview Overlay: Muncul tepat setelah foto selesai dijepret! -->
-        <div id="shot-preview-overlay" class="shot-preview-overlay">
-          <div class="shot-preview-card">
-            <img id="shot-preview-img" src="" alt="Hasil Foto Barusan">
-            <div class="shot-preview-badge">
-              <span>✨ POSE <span id="shot-preview-num">1</span> TERSIMPAN!</span>
+          <!-- D - Judul di Strip + Sumber Live View -->
+          <div class="setup-bottom-row">
+            <div class="setup-title-col">
+              <div class="m g setup-label-tight">D — Judul di strip</div>
+              <input type="text" id="strip-title-input" class="strip-title-input" value="PHOTOBOX STUDIO" maxlength="24"
+                aria-label="Judul di strip" />
+            </div>
+
+            <div class="setup-source-col">
+              <div class="m g setup-label-tight">E — Live View</div>
+              <select id="video-source-select" class="brutal-select">
+                <option value="auto">HDMI Capture Card (60 FPS)</option>
+                <option value="dcc_usb">USB digiCamControl</option>
+              </select>
             </div>
           </div>
         </div>
 
-        <!-- Overlay Petunjuk Pose -->
-        <div class="pose-badge" id="pose-indicator">Pose 1 dari 3</div>
+        <!-- Kanan: Sidebar Gelap Pratinjau -->
+        <aside class="setup-right">
+          <div class="setup-right-head">
+            <div class="m" style="color:#F2D544;">Pratinjau</div>
+            <button id="btn-back-welcome" class="m btn-link-back" type="button">← Batal</button>
+          </div>
 
-        <!-- Indikator Mode Ganti / Retake -->
-        <div class="retake-banner" id="retake-banner" style="display: none;">
-          🔄 MODE FOTO ULANG: KOTAK <span id="retake-target-num">1</span>
-        </div>
+          <div class="st setup-preview-strip" id="setup-preview-strip">
+            <div class="preview-slots-box" id="setup-preview-slots">
+              <b style="height:102px;background:linear-gradient(135deg,#FF5A36,#F2D544)"></b>
+              <b style="height:102px;background:linear-gradient(135deg,#2B3DE0,#9DA8FF)"></b>
+              <b style="height:102px;background:linear-gradient(135deg,#6B6558,#C9C1AE)"></b>
+            </div>
+            <div class="m strip-foot" id="setup-preview-footer">
+              <span id="setup-preview-title">PHOTOBOX STUDIO</span>
+              <span class="g live-date">18.11.2026</span>
+            </div>
+          </div>
 
-        <!-- Tombol Flip / Mirror View -->
-        <button id="btn-toggle-mirror" class="mirror-toggle-btn" type="button" title="Flip / Balik Tampilan">
-          🔄 <span id="mirror-btn-text">Flip Normal</span>
-        </button>
-
-        <!-- Overlay Countdown Angka Besar -->
-        <div class="countdown-overlay" id="countdown-overlay">
-          <span id="countdown-num">3</span>
-        </div>
-
-        <!-- Notifikasi Antar Pose -->
-        <div class="intermission-overlay" id="intermission-overlay">
-          <p class="intermission-title">Bagus Sekali! 👏</p>
-          <p class="intermission-sub">Siap-siap untuk pose berikutnya...</p>
-        </div>
-      </div>
-
-      <!-- Kontrol Tombol Jepret Manual -->
-      <div class="shoot-controls">
-        <button id="btn-trigger-capture" class="btn-primary btn-capture-large pulse-btn">
-          <span class="cam-icon">📸</span>
-          <span id="btn-capture-text">AMBIL FOTO (3s)</span>
-        </button>
-        <p class="shoot-hint">Bebas ngaca dulu ya! Klik tombol atau tekan <strong>SPASI</strong> saat posisimu sudah siap.</p>
-      </div>
-
-      <!-- Slots Tray Hasil Pose yang Sudah Terambil -->
-      <div class="slots-tray" id="slots-tray"></div>
-
-    </div>
-  </section>
-
-  <!-- ================= SCREEN 4: REVIEW & SELECTIVE RETAKE HUB ================= -->
-  <section id="screen-review" class="screen">
-    <div class="review-container">
-      <div class="review-header">
-        <div class="vintage-badge">REVIEW & SELEKSI FOTO</div>
-        <h2 class="section-title">Lihat Hasil Gayamu! ✨</h2>
-        <p class="review-sub">Ada pose yang kurang pas? Klik tombol <strong>Ganti Foto</strong> di bawah kotak foto yang ingin kamu ulang.</p>
-      </div>
-
-      <!-- Grid Kartu Foto per Slot -->
-      <div class="slots-cards-grid" id="review-cards-grid">
-        <!-- Dimasukkan secara dinamis via JavaScript -->
-      </div>
-
-      <div class="review-footer">
-        <button id="btn-proceed-print" class="btn-primary btn-large">
-          <span>✅ Sudah Pas! Lanjut Cetak & QR ➔</span>
-        </button>
-        <div class="review-timer-info">
-          ⏱️ Sisa waktu berpose: <strong id="review-timer-text">02:30</strong>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ================= SCREEN 5: PROCESSING / GENERATING ================= -->
-  <section id="screen-processing" class="screen">
-    <div class="processing-container">
-      <div class="spinner"></div>
-      <h2>Sedang Mencetak Kenanganmu...</h2>
-      <p>Menyusun photo strip resolusi tinggi & membuat QR Code</p>
-    </div>
-  </section>
-
-  <!-- ================= SCREEN 6: PREVIEW & CUSTOMIZE ================= -->
-  <section id="screen-preview" class="screen">
-    <div class="preview-layout">
-      <!-- Sisi Kiri: Tampilan Photo Strip Jadi -->
-      <div class="strip-showcase">
-        <div class="strip-card">
-          <img id="preview-strip-img" src="" alt="Hasil Photo Strip">
-        </div>
-      </div>
-
-      <!-- Sisi Kanan: Kontrol Filter & Aksi -->
-      <div class="preview-controls">
-        <h2 class="preview-title">Hasil Photobox Kamu! 🎉</h2>
-        <p class="preview-desc">Pilih filter warna yang kamu sukai:</p>
-
-        <!-- Filter Selector -->
-        <div class="filter-group">
-          <button class="btn-filter active" data-filter="original">Original</button>
-          <button class="btn-filter" data-filter="bw">Black & White</button>
-          <button class="btn-filter" data-filter="vintage">Warm Vintage</button>
-          <button class="btn-filter" data-filter="cool">Cool Breeze</button>
-        </div>
-
-        <div class="action-buttons">
-          <button id="btn-show-qr" class="btn-primary full-width">
-            <span>📱 Ambil Foto Digital (Scan QR)</span>
+          <button id="btn-ready-shoot" class="b b-orange-yellow full-width" type="button">
+            <span>KE KAMERA</span>
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+              aria-hidden="true">
+              <path d="M4 12h16m-6-6 6 6-6 6"></path>
+            </svg>
           </button>
-          
-          <button id="btn-print" class="btn-accent full-width">
-            <span>🖨️ Cetak Foto Fisik</span>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ================= SCREEN 3: SHOOT / JEPRET ================= -->
+    <section id="screen-shoot" class="screen">
+      <div class="shoot-body">
+        <!-- Kiri: Live View Canvas -->
+        <div class="liveview-wrapper h" id="liveview-wrapper">
+          <!-- Video Feed HDMI Capture Card 60 FPS -->
+          <video id="hdmi-video" autoplay playsinline muted></video>
+
+          <!-- Fallback USB digiCamControl -->
+          <img id="liveview-img" src="/static/img/placeholder.jpg" alt="Live View Kamera" style="display: none;">
+
+          <!-- Guide Frame Dashed -->
+          <div class="shoot-guide"></div>
+
+          <!-- Top-left Live Badge -->
+          <div class="m live-badge" id="pose-indicator">● Live view</div>
+
+          <!-- Indikator Mode Retake (muncul saat ulangi slot) -->
+          <div class="m retake-banner" id="retake-banner" style="display: none;">
+            🔄 ULANGI FOTO <span id="retake-target-num">01</span>
+          </div>
+
+          <!-- Top-right Flip/Mirror Toggle -->
+          <button id="btn-toggle-mirror" class="m mirror-toggle-btn" type="button" title="Flip / Balik Tampilan">
+            🔄 <span id="mirror-btn-text">Flip Normal</span>
           </button>
 
-          <button id="btn-retake" class="btn-secondary full-width">
-            <span>🔄 Foto Ulang</span>
-          </button>
+          <!-- Bottom-left Camera Spec Mono -->
+          <div class="m cam-spec-badge" id="cam-spec-badge">ISO 400 · f/2.8 · 1/125 · SPASI UNTUK JEPRET</div>
+
+          <!-- Center Countdown Box (Kuning Neo-Brutalist) -->
+          <div class="countdown-overlay" id="countdown-overlay">
+            <div class="countdown-box">
+              <span id="countdown-num">3</span>
+            </div>
+          </div>
+
+          <!-- Snapshot Preview Overlay (Setelah Jepret) -->
+          <div id="shot-preview-overlay" class="shot-preview-overlay">
+            <div class="shot-preview-card">
+              <div class="tape tape-shot"></div>
+              <img id="shot-preview-img" src="" alt="Hasil Foto Barusan">
+              <div class="m shot-preview-badge">
+                ✓ FOTO <span id="shot-preview-num">01</span> TERSIMPAN
+              </div>
+            </div>
+          </div>
+
+          <!-- Intermission Overlay (Hidden default) -->
+          <div class="intermission-overlay" id="intermission-overlay" style="display: none;"></div>
+        </div>
+
+        <!-- Kanan: Sidebar Slot Foto & Tombol Jepret -->
+        <aside class="shoot-sidebar">
+          <div class="m g" id="slot-counter-label">Slot foto · 0 dari 3 terisi</div>
+
+          <!-- Daftar Slot Vertikal -->
+          <div class="slots-stack" id="slots-tray">
+            <!-- Diisi dinamis oleh app.js -->
+          </div>
+
+          <div class="shoot-actions">
+            <button id="btn-trigger-capture" class="b b-orange-black full-width" type="button">
+              <span id="btn-capture-text">JEPRET</span>
+            </button>
+            <button id="btn-retake-slot-inline" class="b o full-width" type="button">
+              <span id="btn-retake-inline-text">ULANGI SLOT 01</span>
+            </button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ================= SCREEN 4: REVIEW / CEK FOTO ================= -->
+    <section id="screen-review" class="screen">
+      <div class="review-body">
+        <div class="review-top">
+          <h1 class="review-h1">Cek dulu, <span class="hl">oke?</span></h1>
+          <div class="m g review-hint">Tidak suka satu pose? Ulangi hanya foto itu.</div>
+        </div>
+
+        <!-- Grid Kartu Foto per Slot -->
+        <div class="review-cards-grid" id="review-cards-grid">
+          <!-- Diisi dinamis oleh app.js -->
         </div>
       </div>
-    </div>
-  </section>
 
-  <!-- ================= MODAL / POPUP: WAKTU BERPOSE HABIS ================= -->
+      <div class="review-bottom-bar">
+        <span class="m g" id="review-slot-summary">3 dari 3 slot terisi</span>
+        <button id="btn-proceed-print" class="b" type="button">
+          <span>BUAT STRIP</span>
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+            aria-hidden="true">
+            <path d="M4 12h16m-6-6 6 6-6 6"></path>
+          </svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- ================= SCREEN 5: PROSES / GENERATING ================= -->
+    <section id="screen-processing" class="screen">
+      <div class="proses-body">
+        <div class="proses-left">
+          <div class="m g" style="margin-bottom:16px;">Sebentar, hampir jadi</div>
+          <h1 class="proses-h1">
+            Menyusun<br>
+            strip <span class="hl">kamu…</span>
+          </h1>
+
+          <!-- Segmented 8-Block Progress Bar -->
+          <div class="proses-bar" id="proses-bar">
+            <i class="done"></i>
+            <i class="done"></i>
+            <i class="done"></i>
+            <i class="done"></i>
+            <i class="curr"></i>
+            <i></i>
+            <i></i>
+            <i></i>
+          </div>
+
+          <div class="m proses-meta">
+            <span id="proses-step-text">Langkah 5 dari 8</span>
+            <span class="g">Jangan tinggalkan layar</span>
+          </div>
+
+          <div class="m proses-checklist" id="proses-checklist">
+            <div data-step="1">[x] Foto tersimpan</div>
+            <div data-step="2">[x] QR code dibuat</div>
+            <div data-step="3" class="active-step">[•] Menyusun strip + filter</div>
+            <div data-step="4" class="g">[ ] Siap cetak dan unduh</div>
+          </div>
+        </div>
+
+        <div class="proses-right">
+          <div class="proses-strip-wrap">
+            <div class="tape tape-proses"></div>
+            <div class="st">
+              <b class="h" style="height:126px;"></b>
+              <b class="h" style="height:126px;"></b>
+              <b class="h" style="height:126px;"></b>
+              <div class="m g">Menunggu…</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SCREEN 6: RESULT / SELESAI ================= -->
+    <section id="screen-preview" class="screen">
+      <div class="result-body">
+        <!-- Kiri: Strip Final Miring -->
+        <div class="result-left">
+          <div class="result-strip-wrap">
+            <!-- Gambar Strip Asli dari Backend -->
+            <div class="st result-strip-card" id="result-strip-card">
+              <img id="preview-strip-img" src="" alt="Hasil Photo Strip" style="display: none;">
+              <!-- Placeholder visual jika dibuka lewat Preview UI Mode -->
+              <div id="result-strip-placeholder" class="result-strip-mock">
+                <b style="height:130px;background:linear-gradient(135deg,#FF5A36,#F2D544)"></b>
+                <b style="height:130px;background:linear-gradient(135deg,#2B3DE0,#9DA8FF)"></b>
+                <b style="height:130px;background:linear-gradient(135deg,#16140F,#6B6558)"></b>
+                <div class="m strip-foot">
+                  <span id="result-mock-title">Photobox Studio</span>
+                  <span class="g live-date">18.11.2026</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Kanan: QR, Filter, Cetak & Selesai -->
+        <div class="result-right">
+          <div class="m g" style="margin-bottom:10px;">Strip kamu sudah jadi</div>
+          <h1 class="result-h1">
+            Scan,<br>
+            unduh, <span class="hl">pulang.</span>
+          </h1>
+
+          <div class="result-qr-row">
+            <div class="result-qr-box">
+              <img id="qr-code-img" src="" alt="QR Code Download" style="display: none;">
+              <!-- Fallback SVG QR untuk Preview UI Mode -->
+              <svg id="qr-code-placeholder" width="180" height="180" viewBox="0 0 21 21" role="img"
+                aria-label="QR contoh">
+                <path fill="#16140F" fill-rule="evenodd"
+                  d="M0 0h7v7H0zM1 1v5h5V1zM14 0h7v7h-7zM15 1v5h5V1zM0 14h7v7H0zM1 15v5h5v-5zM2 2h3v3H2zM16 2h3v3h-3zM2 16h3v3H2zM9 0h2v2H9zM12 2h2v1h-2zM9 4h1v3H9zM11 5h2v2h-2zM8 8h3v1H8zM12 8h1v3h-1zM9 10h2v2H9zM14 9h3v2h-3zM18 8h3v1h-3zM8 13h2v2H8zM11 13h1v4h-1zM13 12h3v1h-3zM15 14h2v2h-2zM18 13h3v2h-3zM10 18h3v3h-3zM14 18h1v3h-1zM16 17h5v1h-5zM18 19h3v2h-3z">
+                </path>
+              </svg>
+            </div>
+            <div class="g result-qr-desc">
+              Arahkan kamera HP ke kode untuk mengunduh strip dan foto asli.
+              <div class="m result-qr-url" id="result-download-url">…/download/[ID SESI]</div>
+            </div>
+          </div>
+
+          <div class="chip-row result-filter-row" id="result-filter-selector">
+            <button class="c btn-filter on" data-filter="original" type="button">ORIGINAL</button>
+            <button class="c btn-filter" data-filter="bw" type="button">B&amp;W</button>
+            <button class="c btn-filter" data-filter="vintage" type="button">VINTAGE</button>
+            <button class="c btn-filter" data-filter="cool" type="button">COOL</button>
+          </div>
+
+          <div class="result-actions">
+            <button id="btn-print" class="b" type="button">CETAK STRIP</button>
+            <button id="btn-finish-session" class="b o" type="button">SELESAI</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- ================= MODAL: WAKTU BERPOSE HABIS ================= -->
   <div id="modal-times-up" class="modal">
     <div class="modal-card">
-      <div style="font-size: 54px; margin-bottom: 12px;">⏰</div>
-      <h3>Waktu Berpose Habis!</h3>
-      <p>Sesi 3 menitmu sudah selesai. Foto-foto yang sudah kamu ambil akan otomatis disusun untuk dicetak.</p>
-      <button id="btn-times-up-ok" class="btn-primary full-width" type="button">Lanjut ke Cetak & Download ➔</button>
+      <div class="m modal-badge">⏰ WAKTU HABIS</div>
+      <h3>Sesi 3 menit selesai!</h3>
+      <p class="g">Waktu berpose sudah habis. Foto yang sudah diambil akan langsung disusun menjadi photo strip.</p>
+      <button id="btn-times-up-ok" class="b full-width" type="button">BUAT STRIP SEKARANG ➔</button>
     </div>
   </div>
 
-  <!-- ================= MODAL / POPUP: SCAN QR CODE ================= -->
-  <div id="modal-qr" class="modal">
-    <div class="modal-card">
-      <h3>Scan QR Code untuk Download 📥</h3>
-      <p>Buka kamera HP kamu dan arahkan ke kode di bawah untuk menyimpan foto langsung ke galeri!</p>
-      
-      <div class="qr-box">
-        <img id="qr-code-img" src="" alt="QR Code Download">
-      </div>
-
-      <div class="auto-reset-timer">
-        Kembali ke layar utama dalam <strong id="reset-seconds">20</strong> detik...
-      </div>
-
-      <button id="btn-finish-session" class="btn-primary">Selesai / Sesi Baru</button>
-    </div>
+  <!-- ================= DEV / PREVIEW PAGE SWITCHER BAR ================= -->
+  <div id="ui-preview-bar" class="ui-preview-bar">
+    <span class="m preview-bar-label">👁️ CEK HALAMAN:</span>
+    <button class="preview-nav-btn active" data-screen="welcome" type="button">1. Main</button>
+    <button class="preview-nav-btn" data-screen="setup" type="button">2. Setup</button>
+    <button class="preview-nav-btn" data-screen="shoot" type="button">3. Shoot</button>
+    <button class="preview-nav-btn" data-screen="review" type="button">4. Review</button>
+    <button class="preview-nav-btn" data-screen="processing" type="button">5. Proses</button>
+    <button class="preview-nav-btn" data-screen="preview" type="button">6. Result</button>
+    <button id="btn-hide-preview-bar" class="preview-nav-close"
+      title="Sembunyikan bar preview (Alt+P untuk munculkan lagi)" type="button">✕</button>
   </div>
 
-  <script src="/static/js/app.js?v=3"></script>
+  <script src="/static/js/app.js?v=5"></script>
 </body>
-</html>
 
+</html>
