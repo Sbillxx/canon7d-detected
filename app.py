@@ -17,6 +17,7 @@ import qrcode
 import requests
 
 from photostrip import create_photostrip
+from gdrive_sync import get_next_session_id, sync_session_to_gdrive, GDRIVE_SCRIPT_URL
 
 app = Flask(__name__)
 app.config["TEMPLATES_AUTO_RELOAD"] = True
@@ -161,9 +162,9 @@ def api_liveview_proxy():
 
 @app.route("/api/start-session", methods=["POST"])
 def api_start_session():
-    """Mulai sesi photobox baru."""
+    """Mulai sesi photobox baru dengan ID 9 digit (000000001, 000000002, dst)."""
     data = request.get_json(silent=True) or {}
-    sid = time.strftime("%Y%m%d_%H%M%S") + "_" + uuid.uuid4().hex[:4]
+    sid = get_next_session_id()
     session_folder = os.path.join(RAW_DIR, sid)
     os.makedirs(session_folder, exist_ok=True)
 
@@ -337,6 +338,15 @@ def api_generate_strip():
         return jsonify({"success": False, "error": f"Gagal membuat strip: {e}"}), 500
 
     session_state["strip_path"] = strip_path
+
+    # 3. Sinkronisasi otomatis ke Google Drive di background thread
+    custom_gdrive_url = (data.get("gdrive_script_url") or "").strip()
+    sync_session_to_gdrive(
+        session_id=sid,
+        strip_path=strip_path,
+        raw_photo_paths=photos,
+        script_url=custom_gdrive_url or GDRIVE_SCRIPT_URL,
+    )
 
     return jsonify({
         "success": True,
