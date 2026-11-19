@@ -18,16 +18,22 @@
  * =====================================================================
  */
 
-const ROOT_FOLDER_NAME = "Photobox_SumpahBoot";
+// ID Folder Google Drive "download" milik kamu
+const ROOT_FOLDER_ID = "1Us25aha47J6sJJ0eDJXKIuwOBpIAAcEt";
 
 function getOrCreateRootFolder() {
-  const folders = DriveApp.getFoldersByName(ROOT_FOLDER_NAME);
-  if (folders.hasNext()) {
-    return folders.next();
+  try {
+    const folder = DriveApp.getFolderById(ROOT_FOLDER_ID);
+    folder.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    return folder;
+  } catch (err) {
+    // Fallback jika ID bermasalah
+    const folders = DriveApp.getFoldersByName("download");
+    if (folders.hasNext()) {
+      return folders.next();
+    }
+    return DriveApp.getRootFolder();
   }
-  const folder = DriveApp.createFolder(ROOT_FOLDER_NAME);
-  folder.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
-  return folder;
 }
 
 function getOrCreateSessionFolder(sessionId) {
