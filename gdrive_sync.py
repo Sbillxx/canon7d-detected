@@ -16,10 +16,28 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 CAPTURES_DIR = os.path.join(BASE_DIR, "captures")
 COUNTER_FILE = os.path.join(CAPTURES_DIR, "session_counter.json")
 
-# URL Google Apps Script Web App (bisa diisi via environment variable atau langsung di sini)
+
+def load_local_env():
+    """Membaca file .env lokal secara otomatis tanpa memerlukan paket python-dotenv."""
+    env_file = os.path.join(BASE_DIR, ".env")
+    if os.path.exists(env_file):
+        try:
+            with open(env_file, "r", encoding="utf-8") as f:
+                for line in f:
+                    line = line.strip()
+                    if line and not line.startswith("#") and "=" in line:
+                        k, v = line.split("=", 1)
+                        os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+        except Exception as e:
+            print(f"[!] Error membaca .env: {e}")
+
+
+load_local_env()
+
+# URL Google Apps Script Web App (bisa diisi via .env atau langsung di sini)
 GDRIVE_SCRIPT_URL = os.environ.get(
     "GDRIVE_SCRIPT_URL",
-    ""
+    "https://script.google.com/macros/s/AKfycbxonisKAGWggAWFNKo2oEm0-EFTM81TxAsFRZowANSwpI3AbYvS5kvB6XPZt8LVokkg/exec"
 ).strip()
 
 
