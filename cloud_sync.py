@@ -96,12 +96,16 @@ def sync_session_to_cloud(session_id: str, strip_path: str, raw_photo_paths: lis
     thread.start()
 
 
-def get_download_url(session_id: str, local_ip: str = "127.0.0.1") -> str:
+def get_download_url(session_id: str, local_ip: str = "127.0.0.1", custom_base: str = "") -> str:
     """
-    Mendapatkan URL download terbaik untuk QR Code:
-    1. Vercel URL jika VERCEL_APP_URL diatur (misal: https://namaphotobox.vercel.app/download/{sid})
-    2. Fallback ke Supabase / ngrok / LAN IP jika belum ada Vercel.
+    Mendapatkan URL download fleksibel untuk QR Code:
+    1. custom_base jika dikirim dari frontend Next.js (misal: window.location.origin)
+    2. Vercel URL jika VERCEL_APP_URL diatur (misal: https://namaphotobox.vercel.app/download/{sid})
+    3. Fallback ke Supabase / ngrok / LAN IP jika belum ada Vercel.
     """
+    if custom_base:
+        return f"{custom_base.rstrip('/')}/download/{session_id}"
+
     if VERCEL_APP_URL:
         return f"{VERCEL_APP_URL}/download/{session_id}"
     

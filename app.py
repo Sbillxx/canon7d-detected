@@ -52,9 +52,7 @@ for d in [RAW_DIR, STRIPS_DIR, QR_DIR]:
 
 DCC_BASE_URL = "http://localhost:5513"
 DCC_REMOTECMD = r"A:\digicam\CameraControlRemoteCmd.exe"
-PUBLIC_BASE_URL = os.environ.get(
-    "PUBLIC_BASE_URL", "https://always-overcome-demanding.ngrok-free.dev"
-)
+PUBLIC_BASE_URL = os.environ.get("PUBLIC_BASE_URL", "").rstrip("/")
 
 # HTTP Session dengan persistent connection pooling agar tidak lag
 http_session = requests.Session()
@@ -300,8 +298,18 @@ def api_generate_strip():
     filter_name = data.get("filter", session_state.get("filter", "original"))
     title = data.get("title", session_state.get("title", "PHOTOBOX STUDIO"))
 
-    # 1. Generate QR Code untuk download
-    download_url = f"{PUBLIC_BASE_URL.rstrip('/')}/download/{sid}"
+    # 1. Generate QR Code untuk download (Fleksibel dari frontend, env, atau LAN IP)
+    custom_base = (data.get("download_base_url") or "").strip()
+    if custom_base:
+        download_base = custom_base.rstrip("/")
+    elif PUBLIC_BASE_URL:
+        download_base = PUBLIC_BASE_URL
+    else:
+        ip = get_local_ip()
+        download_base = f"http://{ip}:5000"
+
+    download_url = f"{download_base}/download/{sid}"
+    print(f"[*] QR Code Download URL: {download_url}")
     qr_filename = f"qr_{sid}.png"
     qr_path = os.path.join(QR_DIR, qr_filename)
 

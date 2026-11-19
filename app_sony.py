@@ -438,9 +438,10 @@ def api_generate_strip():
     filter_name = data.get("filter", session_state.get("filter", "original"))
     title = data.get("title", session_state.get("title", "PHOTOBOX STUDIO"))
 
-    # 1. Generate QR Code untuk download (ngrok atau Vercel)
+    # 1. Generate QR Code untuk download (fleksibel)
     local_ip = get_local_ip()
-    download_url = get_download_url(sid, local_ip)
+    custom_base = (data.get("download_base_url") or "").strip()
+    download_url = get_download_url(sid, local_ip, custom_base)
     qr_filename = f"qr_{sid}.png"
     qr_path = os.path.join(QR_DIR, qr_filename)
 
