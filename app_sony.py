@@ -21,7 +21,7 @@ import requests
 
 from photostrip import create_photostrip
 from cloud_sync import sync_session_to_cloud, get_download_url
-from gdrive_sync import get_next_session_id, sync_session_to_gdrive, GDRIVE_SCRIPT_URL
+from gdrive_sync import get_next_session_id, sync_session_to_gdrive, upload_raw_photo_async, GDRIVE_SCRIPT_URL
 
 app = Flask(__name__)
 app.config["TEMPLATES_AUTO_RELOAD"] = True
@@ -406,6 +406,9 @@ def api_capture():
     session_state["slots"] = slots
     session_state["photos"] = [p for p in slots if p]
 
+    # Upload asinkron foto mentah langsung ke Google Drive di background
+    upload_raw_photo_async(final_photo_path, sid)
+
     filename = os.path.basename(final_photo_path)
     photo_url = f"/captures/raw/{sid}/{filename}"
     slot_urls = [
@@ -474,10 +477,18 @@ def api_generate_strip():
     # 3. Trigger auto sync ke cloud di background jika diaktifkan
     sync_session_to_cloud(sid, strip_path, photos)
     custom_gdrive_url = (data.get("gdrive_script_url") or "").strip()
+    
+    all_raw_photos = list(photos)
+    session_dir = session_state.get("session_folder")
+    if session_dir and os.path.exists(session_dir):
+        for raw_file in sorted(glob.glob(os.path.join(session_dir, "*.jpg"))):
+            if raw_file not in all_raw_photos:
+                all_raw_photos.append(raw_file)
+
     sync_session_to_gdrive(
         session_id=sid,
         strip_path=strip_path,
-        raw_photo_paths=photos,
+        raw_photo_paths=all_raw_photos,
         script_url=custom_gdrive_url or GDRIVE_SCRIPT_URL,
     )
 

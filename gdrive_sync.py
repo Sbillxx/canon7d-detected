@@ -69,66 +69,96 @@ def get_next_session_id() -> str:
     return session_id
 
 
-def upload_file_to_gdrive(file_path: str, session_id: str, script_url: str = "") -> dict | None:
+UPLOADED_FILES_REGISTRY = set()
+
+
+def upload_file_to_gdrive(file_path: str, session_id: str, script_url: str = "", max_retries: int = 2) -> dict | None:
     """
     Upload 1 file gambar ke Google Drive via Google Apps Script Web App.
+    Mendukung deduplikasi registry dan retry otomatis jika koneksi terputus.
     """
     url = script_url or GDRIVE_SCRIPT_URL
     if not url or not os.path.exists(file_path):
         return None
 
     filename = os.path.basename(file_path)
+    registry_key = f"{session_id}:{filename}"
+    if registry_key in UPLOADED_FILES_REGISTRY:
+        print(f"[GDrive] File {filename} sudah pernah di-upload untuk sesi {session_id}, melewati.")
+        return {"success": True, "cached": True, "file_name": filename}
+
     mime_type, _ = mimetypes.guess_type(file_path)
     mime_type = mime_type or "image/jpeg"
 
-    try:
-        with open(file_path, "rb") as f:
-            b64_content = base64.b64encode(f.read()).decode("utf-8")
+    for attempt in range(1, max_retries + 1):
+        try:
+            with open(file_path, "rb") as f:
+                b64_content = base64.b64encode(f.read()).decode("utf-8")
 
-        payload = {
-            "action": "upload",
-            "session_id": session_id,
-            "file_name": filename,
-            "mime_type": mime_type,
-            "base64": b64_content,
-        }
+            payload = {
+                "action": "upload",
+                "session_id": session_id,
+                "file_name": filename,
+                "mime_type": mime_type,
+                "base64": b64_content,
+            }
 
-        # Apps Script Web App memerlukan follow redirect (allow_redirects=True)
-        res = requests.post(url, json=payload, timeout=40, allow_redirects=True)
-        if res.status_code == 200:
-            data = res.json()
-            if data.get("success"):
-                print(f"[GDrive] Sukses upload: {filename} ➔ {data.get('direct_url')}")
-                return data
+            # Apps Script Web App memerlukan follow redirect (allow_redirects=True)
+            res = requests.post(url, json=payload, timeout=50, allow_redirects=True)
+            if res.status_code == 200:
+                data = res.json()
+                if data.get("success"):
+                    UPLOADED_FILES_REGISTRY.add(registry_key)
+                    print(f"[GDrive] Sukses upload: {filename} ➔ {data.get('direct_url')}")
+                    return data
+                else:
+                    print(f"[GDrive] Upload ditolak: {data.get('error')}")
             else:
-                print(f"[GDrive] Upload ditolak: {data.get('error')}")
-        else:
-            print(f"[GDrive] HTTP Error {res.status_code}: {res.text[:200]}")
-    except Exception as e:
-        print(f"[GDrive] Exception saat upload {filename}: {e}")
+                print(f"[GDrive] HTTP Error {res.status_code} (attempt {attempt}/{max_retries}): {res.text[:200]}")
+        except Exception as e:
+            print(f"[GDrive] Exception upload {filename} (attempt {attempt}/{max_retries}): {e}")
+
+        if attempt < max_retries:
+            time.sleep(1.5)
 
     return None
 
 
+def upload_raw_photo_async(file_path: str, session_id: str, script_url: str = ""):
+    """
+    Upload 1 foto mentah secara asinkron di background thread
+    segera setelah kamera selesai menjepret, agar tidak menunggu sesi selesai.
+    """
+    url = script_url or GDRIVE_SCRIPT_URL
+    if not url or not file_path or not os.path.exists(file_path):
+        return
+
+    def _worker():
+        upload_file_to_gdrive(file_path, session_id, url)
+
+    thread = threading.Thread(target=_worker, daemon=True)
+    thread.start()
+
+
 def _upload_session_worker(session_id: str, strip_path: str, raw_photo_paths: list, script_url: str):
     """
-    Worker thread: upload strip terlebih dahulu (prioritas utama),
-    kemudian upload foto mentah satu per satu.
+    Worker thread: upload strip terlebih dahulu (prioritas utama untuk layar download),
+    kemudian upload foto mentah satu per satu jika belum ter-upload.
     """
     t0 = time.time()
-    print(f"\n[GDrive] Mulai upload sesi {session_id} ke Google Drive...")
+    print(f"\n[GDrive] Mulai sync sesi {session_id} ke Google Drive...")
 
     # 1. Upload Strip (Prioritas #1 untuk customer)
     if strip_path and os.path.exists(strip_path):
         upload_file_to_gdrive(strip_path, session_id, script_url)
 
-    # 2. Upload Raw Photos
+    # 2. Upload Raw Photos (jika belum ter-upload saat capture)
     for raw_path in raw_photo_paths:
         if raw_path and os.path.exists(raw_path):
             upload_file_to_gdrive(raw_path, session_id, script_url)
 
     elapsed = round(time.time() - t0, 2)
-    print(f"[GDrive] Selesai upload seluruh sesi {session_id} dalam {elapsed}s.\n")
+    print(f"[GDrive] Selesai sync seluruh sesi {session_id} dalam {elapsed}s.\n")
 
 
 def sync_session_to_gdrive(
