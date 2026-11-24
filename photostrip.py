@@ -14,6 +14,7 @@ FRAME_COLORS = {
     "pink": {"bg": (247, 214, 208), "text": (74, 53, 49), "accent": (180, 140, 135)},
     "beige": {"bg": (244, 235, 217), "text": (61, 53, 46), "accent": (165, 150, 135)},
     "sage": {"bg": (216, 226, 220), "text": (45, 58, 52), "accent": (140, 155, 148)},
+    "archive": {"bg": (22, 22, 20), "text": (250, 238, 224), "accent": (188, 62, 63)},
 }
 
 
@@ -128,31 +129,56 @@ def create_photostrip(
     if not loaded_images:
         raise ValueError("Tidak ada gambar yang berhasil dimuat.")
 
+    is_archive = str(frame_color_name).lower() in ["archive", "archive_memory"]
+
     # Dimensi kanvas resolusi tinggi (standar cetak photo strip 2x6 inch = 800 x 2400 px)
-    if layout == "grid_4":
-        canvas_w, canvas_h = 1600, 2400
-        cols, rows = 2, 2
-        margin_x = 70
-        margin_top = 100
-        gap = 40
-        footer_h = 240
-    elif layout == "strip_4":
-        canvas_w, canvas_h = 800, 2400
-        cols, rows = 1, 4
-        margin_x = 55
-        margin_top = 80
-        gap = 35
-        footer_h = 280
-    else:  # default 'strip_3'
-        canvas_w, canvas_h = 800, 2400
-        cols, rows = 1, 3
-        margin_x = 60
-        margin_top = 90
-        gap = 45
-        footer_h = 320
+    if is_archive:
+        if layout == "grid_4":
+            canvas_w, canvas_h = 1600, 2400
+            cols, rows = 2, 2
+            margin_x = 110
+            margin_top = 220
+            gap = 45
+            footer_h = 380
+        elif layout == "strip_4":
+            canvas_w, canvas_h = 800, 2400
+            cols, rows = 1, 4
+            margin_x = 80
+            margin_top = 210
+            gap = 26
+            footer_h = 360
+        else:  # default 'strip_3'
+            canvas_w, canvas_h = 800, 2400
+            cols, rows = 1, 3
+            margin_x = 80
+            margin_top = 230
+            gap = 35
+            footer_h = 420
+    else:
+        if layout == "grid_4":
+            canvas_w, canvas_h = 1600, 2400
+            cols, rows = 2, 2
+            margin_x = 70
+            margin_top = 100
+            gap = 40
+            footer_h = 240
+        elif layout == "strip_4":
+            canvas_w, canvas_h = 800, 2400
+            cols, rows = 1, 4
+            margin_x = 55
+            margin_top = 80
+            gap = 35
+            footer_h = 280
+        else:  # default 'strip_3'
+            canvas_w, canvas_h = 800, 2400
+            cols, rows = 1, 3
+            margin_x = 60
+            margin_top = 90
+            gap = 45
+            footer_h = 320
 
     # Buat kanvas dasar
-    canvas = Image.new("RGB", (canvas_w, canvas_h), color=bg_color)
+    canvas = Image.new("RGBA" if is_archive else "RGB", (canvas_w, canvas_h), color=bg_color)
     draw = ImageDraw.Draw(canvas)
 
     # Hitung ukuran kotak foto
@@ -176,54 +202,81 @@ def create_photostrip(
                 # Paste foto
                 canvas.paste(cropped, (pos_x, pos_y))
 
-                # Gambar border tipis estetis di sekeliling foto
-                draw.rectangle(
-                    [pos_x, pos_y, pos_x + photo_w, pos_y + photo_h],
-                    outline=accent_color,
-                    width=1,
-                )
+                # Gambar border tipis estetis di sekeliling foto (jika bukan archive)
+                if not is_archive:
+                    draw.rectangle(
+                        [pos_x, pos_y, pos_x + photo_w, pos_y + photo_h],
+                        outline=accent_color,
+                        width=1,
+                    )
                 img_idx += 1
 
-    # Desain Footer: Brand Title & Tanggal
-    font_title = get_font(34, bold=True)
-    font_sub = get_font(20, bold=False)
+    if is_archive:
+        # Pasang template overlay PNG transparan di atas foto
+        templates_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "templates_frames")
+        template_file = os.path.join(templates_dir, f"frame_archive_{layout}.png")
+        if os.path.exists(template_file):
+            try:
+                overlay = Image.open(template_file).convert("RGBA")
+                canvas.alpha_composite(overlay)
+            except Exception as e:
+                print(f"[!] Warning overlay loading error: {e}")
 
-    footer_center_y = canvas_h - (footer_h // 2)
+        # QR Code di footer jika ada
+        if qr_image_path and os.path.exists(qr_image_path):
+            try:
+                qr_sz = 95 if canvas_w == 800 else 130
+                qr_img = Image.open(qr_image_path).resize(
+                    (qr_sz, qr_sz), Image.Resampling.LANCZOS
+                )
+                qr_px = canvas_w - margin_x - qr_sz + (15 if canvas_w == 800 else 25)
+                qr_py = canvas_h - (footer_h // 2) - (qr_sz // 2) + 20
+                canvas.paste(qr_img, (qr_px, qr_py))
+            except Exception:
+                pass
 
-    # QR Code di footer jika ada
-    qr_size = 110
-    if qr_image_path and os.path.exists(qr_image_path):
-        try:
-            qr_img = Image.open(qr_image_path).resize(
-                (qr_size, qr_size), Image.Resampling.LANCZOS
-            )
-            qr_x = canvas_w - margin_x - qr_size
-            qr_y = footer_center_y - (qr_size // 2)
-            canvas.paste(qr_img, (qr_x, qr_y))
-            # Text bergeser ke kiri
-            text_area_w = canvas_w - (2 * margin_x) - qr_size - 20
-        except Exception:
-            text_area_w = canvas_w - (2 * margin_x)
+        canvas = canvas.convert("RGB")
     else:
-        text_area_w = canvas_w - (2 * margin_x)
+        # Desain Footer: Brand Title & Tanggal
+        font_title = get_font(34, bold=True)
+        font_sub = get_font(20, bold=False)
 
-    # Gambar teks judul studio
-    draw.text(
-        (margin_x + (text_area_w // 2), footer_center_y - 25),
-        studio_title,
-        fill=text_color,
-        font=font_title,
-        anchor="mm",
-    )
+        footer_center_y = canvas_h - (footer_h // 2)
 
-    # Gambar teks tanggal
-    draw.text(
-        (margin_x + (text_area_w // 2), footer_center_y + 20),
-        date_str,
-        fill=accent_color,
-        font=font_sub,
-        anchor="mm",
-    )
+        # QR Code di footer jika ada
+        qr_size = 110
+        if qr_image_path and os.path.exists(qr_image_path):
+            try:
+                qr_img = Image.open(qr_image_path).resize(
+                    (qr_size, qr_size), Image.Resampling.LANCZOS
+                )
+                qr_x = canvas_w - margin_x - qr_size
+                qr_y = footer_center_y - (qr_size // 2)
+                canvas.paste(qr_img, (qr_x, qr_y))
+                # Text bergeser ke kiri
+                text_area_w = canvas_w - (2 * margin_x) - qr_size - 20
+            except Exception:
+                text_area_w = canvas_w - (2 * margin_x)
+        else:
+            text_area_w = canvas_w - (2 * margin_x)
+
+        # Gambar teks judul studio
+        draw.text(
+            (margin_x + (text_area_w // 2), footer_center_y - 25),
+            studio_title,
+            fill=text_color,
+            font=font_title,
+            anchor="mm",
+        )
+
+        # Gambar teks tanggal
+        draw.text(
+            (margin_x + (text_area_w // 2), footer_center_y + 20),
+            date_str,
+            fill=accent_color,
+            font=font_sub,
+            anchor="mm",
+        )
 
     # Pastikan direktori tujuan ada
     os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
