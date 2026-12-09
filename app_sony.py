@@ -338,6 +338,7 @@ def api_capture():
 
     data = request.get_json(silent=True) or {}
     requested_slot = data.get("slot_index")
+    mirrored = bool(data.get("mirrored", False))
     slots = session_state.get("slots", [])
 
     if requested_slot is not None:
@@ -396,6 +397,15 @@ def api_capture():
             final_photo_path = new_photo
     else:
         final_photo_path = new_photo
+
+    if mirrored:
+        try:
+            from PIL import Image, ImageOps
+            with Image.open(final_photo_path) as im:
+                flipped = ImageOps.mirror(ImageOps.exif_transpose(im))
+                flipped.save(final_photo_path, quality=95)
+        except Exception as e:
+            print(f"[!] Warning mirror flip gagal: {e}")
 
     # 5. Simpan ke slot yang ditargetkan
     if 0 <= slot_index < len(slots):

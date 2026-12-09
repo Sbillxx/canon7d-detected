@@ -202,6 +202,7 @@ def api_capture():
 
     data = request.get_json(silent=True) or {}
     requested_slot = data.get("slot_index")
+    mirrored = bool(data.get("mirrored", False))
     slots = session_state.get("slots", [])
 
     if requested_slot is not None:
@@ -256,6 +257,16 @@ def api_capture():
 
     if not new_photo:
         return jsonify({"success": False, "error": "Timeout menunggu foto dari kamera"}), 504
+
+    # Jika mode mirror aktif di frontend, balik horizontal hasil jepretan agar sama persis dengan live view
+    if mirrored:
+        try:
+            from PIL import Image, ImageOps
+            with Image.open(new_photo) as im:
+                flipped = ImageOps.mirror(ImageOps.exif_transpose(im))
+                flipped.save(new_photo, quality=95)
+        except Exception as e:
+            print(f"[!] Warning mirror flip gagal: {e}")
 
     # Simpan ke slot yang ditargetkan
     if 0 <= slot_index < len(slots):
