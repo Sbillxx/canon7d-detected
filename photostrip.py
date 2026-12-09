@@ -3,6 +3,7 @@ photostrip.py
 Modul untuk menyusun foto-foto pose menjadi Photo Strip estetik menggunakan Pillow.
 Mendukung berbagai layout (Strip 3 foto, Strip 4 foto, Grid 2x2), warna frame, dan filter.
 """
+from collections import deque
 import datetime
 import os
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont, ImageOps
@@ -15,6 +16,7 @@ FRAME_COLORS = {
     "beige": {"bg": (244, 235, 217), "text": (61, 53, 46), "accent": (165, 150, 135)},
     "sage": {"bg": (216, 226, 220), "text": (45, 58, 52), "accent": (140, 155, 148)},
     "archive": {"bg": (22, 22, 20), "text": (250, 238, 224), "accent": (188, 62, 63)},
+    "newspaper": {"bg": (234, 227, 210), "text": (22, 20, 15), "accent": (160, 150, 135)},
 }
 
 
@@ -92,6 +94,98 @@ def crop_to_aspect(image: Image.Image, target_w: int, target_h: int) -> Image.Im
     return cropped.resize((target_w, target_h), Image.Resampling.LANCZOS)
 
 
+def detect_transparent_slots(overlay: Image.Image, min_area_ratio: float = 0.02):
+    """
+    Mendeteksi otomatis kotak lubang transparan (alpha < 128) dari file PNG template.
+    Mengembalikan list bounding box (x1, y1, x2, y2) terurut dari atas ke bawah, kiri ke kanan.
+    """
+    rgba = overlay.convert("RGBA")
+    alpha = rgba.getchannel("A")
+    w, h = rgba.size
+    min_area = int(w * h * min_area_ratio)
+
+    visited = bytearray(w * h)
+    px = alpha.load()
+    boxes = []
+
+    for y in range(h):
+        for x in range(w):
+            if px[x, y] < 128 and not visited[y * w + x]:
+                q = deque([(x, y)])
+                visited[y * w + x] = 1
+                minx, miny, maxx, maxy = x, y, x, y
+                area = 0
+                while q:
+                    cx, cy = q.popleft()
+                    area += 1
+                    if cx < minx:
+                        minx = cx
+                    if cy < miny:
+                        miny = cy
+                    if cx > maxx:
+                        maxx = cx
+                    if cy > maxy:
+                        maxy = cy
+                    for nx, ny in ((cx + 1, cy), (cx - 1, cy), (cx, cy + 1), (cx, cy - 1)):
+                        if 0 <= nx < w and 0 <= ny < h and not visited[ny * w + nx] and px[nx, ny] < 128:
+                            visited[ny * w + nx] = 1
+                            q.append((nx, ny))
+                if area >= min_area:
+                    boxes.append((minx, miny, maxx + 1, maxy + 1))
+
+    # Urutkan slot berdasarkan baris (toleransi 40px) lalu kiri ke kanan
+    boxes.sort(key=lambda b: (b[1] // 40, b[0]))
+    return boxes
+
+
+def render_custom_png_template(
+    loaded_images: list,
+    template_path: str,
+    qr_image_path: str = None,
+) -> Image.Image:
+    """
+    Mesin auto-replace foto ke dalam template PNG transparan apapun.
+    Foto otomatis di-crop pas dengan setiap lubang transparan, lalu ditumpuk di bawah PNG.
+    """
+    overlay = Image.open(template_path).convert("RGBA")
+    orig_w, orig_h = overlay.size
+
+    # Upscale halus ke resolusi cetak (lebar minimal 800px untuk strip, 1600px untuk grid/landscape)
+    target_w = 800 if orig_h > orig_w * 1.5 else 1600
+    if orig_w < target_w:
+        scale = target_w / orig_w
+        new_w = target_w
+        new_h = int(round(orig_h * scale))
+        overlay = overlay.resize((new_w, new_h), Image.Resampling.LANCZOS)
+    else:
+        new_w, new_h = orig_w, orig_h
+
+    slots = detect_transparent_slots(overlay)
+    canvas = Image.new("RGBA", (new_w, new_h), (255, 255, 255, 255))
+
+    for idx, (x1, y1, x2, y2) in enumerate(slots):
+        img = loaded_images[idx % len(loaded_images)]
+        slot_w = max(1, x2 - x1)
+        slot_h = max(1, y2 - y1)
+        cropped = crop_to_aspect(img, slot_w, slot_h)
+        canvas.paste(cropped, (x1, y1))
+
+    canvas.alpha_composite(overlay)
+
+    # Tambahkan QR code kecil di pojok kanan bawah jika tersedia dan muat rapi
+    if qr_image_path and os.path.exists(qr_image_path):
+        try:
+            qr_sz = 92 if new_w <= 900 else 140
+            qr_img = Image.open(qr_image_path).resize((qr_sz, qr_sz), Image.Resampling.LANCZOS)
+            qr_x = new_w - qr_sz - 24
+            qr_y = new_h - qr_sz - 24
+            canvas.paste(qr_img, (qr_x, qr_y))
+        except Exception:
+            pass
+
+    return canvas.convert("RGB")
+
+
 def create_photostrip(
     image_paths: list,
     output_path: str,
@@ -105,9 +199,10 @@ def create_photostrip(
     """
     Membuat file Photo Strip dari list foto.
     - layout: 'strip_3' (3 foto vertikal), 'strip_4' (4 foto vertikal), 'grid_4' (2x2)
-    - frame_color_name: 'white', 'black', 'pink', 'beige', 'sage'
+    - frame_color_name: 'white', 'black', 'pink', 'beige', 'sage', 'archive', 'newspaper'
     """
-    theme = FRAME_COLORS.get(frame_color_name.lower(), FRAME_COLORS["white"])
+    theme_key = (frame_color_name or "white").lower()
+    theme = FRAME_COLORS.get(theme_key, FRAME_COLORS["white"])
     bg_color = theme["bg"]
     text_color = theme["text"]
     accent_color = theme["accent"]
@@ -129,7 +224,20 @@ def create_photostrip(
     if not loaded_images:
         raise ValueError("Tidak ada gambar yang berhasil dimuat.")
 
-    is_archive = str(frame_color_name).lower() in ["archive", "archive_memory"]
+    # Cek apakah menggunakan custom PNG template (mis. 'newspaper' -> templates_frames/custom_newspaper.png)
+    templates_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "templates_frames")
+    custom_png_candidates = [
+        os.path.join(templates_dir, f"custom_{theme_key}_{layout}.png"),
+        os.path.join(templates_dir, f"custom_{theme_key}.png"),
+    ]
+    for custom_path in custom_png_candidates:
+        if os.path.exists(custom_path):
+            final_img = render_custom_png_template(loaded_images, custom_path, qr_image_path)
+            os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
+            final_img.save(output_path, quality=95)
+            return output_path
+
+    is_archive = theme_key in ["archive", "archive_memory"]
 
     # Dimensi kanvas resolusi tinggi (standar cetak photo strip 2x6 inch = 800 x 2400 px)
     if is_archive:
